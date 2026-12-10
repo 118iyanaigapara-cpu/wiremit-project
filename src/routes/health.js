@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const pool = require('../db');
 
-// GET /health -> {"status":"ok"}, or 503 if the database can't be reached
+// returns 503 if we can't reach the db
 router.get('/', async (req, res) => {
   try {
     await pool.query('SELECT 1');

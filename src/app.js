@@ -1,4 +1,4 @@
-// Express app (exported separately from server.js so tests can import it).
+// app is kept separate from server.js so the tests can use it without starting a server
 const express = require('express');
 const healthRoutes = require('./routes/health');
 const transferRoutes = require('./routes/transfers');
@@ -13,7 +13,7 @@ app.use('/customers', customerRoutes);
 
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 
-// eslint-disable-next-line no-unused-vars
+// needs all 4 args for express to treat it as the error handler
 app.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Request body must be valid JSON' });

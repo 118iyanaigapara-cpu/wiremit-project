@@ -1,6 +1,4 @@
--- Task 1: reporting queries
-
--- (a) PENDING transfers older than 1 hour, with customer and recipient names
+-- (a) pending transfers older than 1 hour, with customer and recipient names
 SELECT t.id,
        c.full_name AS customer,
        r.full_name AS recipient,
@@ -13,8 +11,8 @@ WHERE t.status = 'PENDING'
   AND t.created_at < NOW() - INTERVAL '1 hour'
 ORDER BY t.created_at;
 
--- (b) Total amount and total fees per customer for this month, highest first.
---     Assumption: FAILED and CANCELLED transfers are excluded (no money moved).
+-- (b) total amount + fees per customer this month, highest first
+--     not counting FAILED/CANCELLED since no money actually moved
 SELECT c.id,
        c.full_name,
        SUM(t.amount) AS total_amount,
@@ -27,7 +25,7 @@ WHERE t.status IN ('PENDING', 'PAID')
 GROUP BY c.id, c.full_name
 ORDER BY total_amount DESC;
 
--- (c) Customers who have never sent a transfer
+-- (c) customers who never sent a transfer
 SELECT c.id, c.full_name, c.email
 FROM customers c
 WHERE NOT EXISTS (SELECT 1 FROM transfers t WHERE t.customer_id = c.id);

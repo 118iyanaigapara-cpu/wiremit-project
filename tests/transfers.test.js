@@ -1,4 +1,4 @@
-// Endpoint tests. They need the database running with schema.sql + seed.sql loaded.
+// these need the db running with the seed data loaded
 const request = require('supertest');
 const app = require('../src/app');
 const pool = require('../src/db');

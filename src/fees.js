@@ -1,18 +1,18 @@
-// Task 2: fixed fee calculation.
-// Bugs in the original:
-//   1. 0.3 is 30%, not 3%  -> use 3 / 100
-//   2. `fee == 2` compares instead of assigning, so the minimum was never applied
-//   3. round(fee) rounds to whole dollars -> round to cents
-//   4. floats for money drift (e.g. 66.67 * 0.03) -> work in integer cents
+// Task 2 - fee is 3% of the amount, minimum $2
+// problems with the old version:
+// - used 0.3 (30%) instead of 3%
+// - "fee == 2" just compares, so the minimum never got applied
+// - round() rounded to whole dollars instead of cents
+// working in cents so we don't get floating point weirdness
 
 const MIN_FEE_CENTS = 200;
 
 function calculateFee(amount) {
   if (typeof amount !== 'number' || !Number.isFinite(amount)) {
-    throw new TypeError('amount must be a finite number');
+    throw new TypeError('amount must be a number');
   }
-  const amountCents = Math.round(amount * 100);
-  const feeCents = Math.max(Math.round((amountCents * 3) / 100), MIN_FEE_CENTS);
+  const cents = Math.round(amount * 100);
+  const feeCents = Math.max(Math.round((cents * 3) / 100), MIN_FEE_CENTS);
   return feeCents / 100;
 }
 

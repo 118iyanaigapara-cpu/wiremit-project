@@ -1,4 +1,4 @@
--- Task 1: schema for the Wiremit transfers service (PostgreSQL)
+-- Task 1 - tables for the transfers service
 
 CREATE TABLE customers (
     id          SERIAL PRIMARY KEY,
@@ -12,7 +12,7 @@ CREATE TABLE recipients (
     customer_id  INTEGER      NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
     full_name    VARCHAR(120) NOT NULL,
     created_at   TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    -- lets transfers reference (recipient, customer) as a pair
+    -- needed for the foreign key in transfers below
     UNIQUE (id, customer_id)
 );
 
@@ -27,7 +27,7 @@ CREATE TABLE transfers (
                   CHECK (status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED')),
     created_at    TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
     CHECK (total = amount + fee),
-    -- the recipient must belong to the same customer
+    -- makes sure the recipient belongs to this customer
     FOREIGN KEY (recipient_id, customer_id) REFERENCES recipients (id, customer_id)
 );
 

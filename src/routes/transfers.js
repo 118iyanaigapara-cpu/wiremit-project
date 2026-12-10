@@ -5,7 +5,7 @@ const { wrap, parseId, isId, toTransfer } = require('../helpers');
 
 const badRequest = (res, error) => res.status(400).json({ error });
 
-// POST /transfers  body: { customerId, recipientId, amount }
+// create a transfer
 router.post('/', wrap(async (req, res) => {
   const { customerId, recipientId, amount } = req.body || {};
 
@@ -44,7 +44,6 @@ router.post('/', wrap(async (req, res) => {
   res.status(201).json(toTransfer(rows[0]));
 }));
 
-// GET /transfers/:id
 router.get('/:id', wrap(async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) return badRequest(res, 'id must be a positive integer');
@@ -54,12 +53,11 @@ router.get('/:id', wrap(async (req, res) => {
   res.json(toTransfer(rows[0]));
 }));
 
-// PATCH /transfers/:id/cancel
 router.patch('/:id/cancel', wrap(async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) return badRequest(res, 'id must be a positive integer');
 
-  // Single atomic update: only succeeds if the transfer is still PENDING.
+  // check + update in one query so two cancels at the same time can't both go through
   const updated = await pool.query(
     `UPDATE transfers SET status = 'CANCELLED'
      WHERE id = $1 AND status = 'PENDING'
@@ -68,6 +66,7 @@ router.patch('/:id/cancel', wrap(async (req, res) => {
   );
   if (updated.rowCount === 1) return res.json(toTransfer(updated.rows[0]));
 
+  // nothing updated - either it doesn't exist or it's not pending
   const existing = await pool.query('SELECT status FROM transfers WHERE id = $1', [id]);
   if (existing.rowCount === 0) return res.status(404).json({ error: `transfer ${id} not found` });
   res.status(409).json({

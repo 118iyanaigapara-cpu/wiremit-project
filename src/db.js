@@ -1,4 +1,3 @@
-// PostgreSQL connection pool, configured from environment variables.
 require('dotenv').config();
 const { Pool } = require('pg');
 
@@ -8,7 +7,7 @@ const pool = new Pool({
   database: process.env.DB_NAME,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
-  connectionTimeoutMillis: 3000, // fail fast so /health reports a down DB quickly
+  connectionTimeoutMillis: 3000, // so /health doesn't hang if the db is down
 });
 
 module.exports = pool;

@@ -2,7 +2,7 @@ const router = require('express').Router();
 const pool = require('../db');
 const { STATUSES, wrap, parseId, toTransfer } = require('../helpers');
 
-// GET /customers/:id/transfers?status=PENDING -> newest first
+// a customer's transfers, newest first, optional ?status=
 router.get('/:id/transfers', wrap(async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) return res.status(400).json({ error: 'id must be a positive integer' });

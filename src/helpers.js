@@ -1,12 +1,10 @@
-// Small shared helpers for the routes.
-
 const STATUSES = ['PENDING', 'PAID', 'FAILED', 'CANCELLED'];
-const MAX_INT = 2147483647; // Postgres INTEGER limit
+const MAX_INT = 2147483647; // biggest value for a postgres INTEGER
 
-// Express 4 does not catch errors from async handlers; pass them to next().
+// express 4 doesn't catch errors in async routes, so send them to next()
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 
-// Positive integer id from a URL param, or null.
+// "12" -> 12, anything invalid -> null
 function parseId(value) {
   if (!/^\d+$/.test(String(value))) return null;
   const n = Number(value);
@@ -15,7 +13,7 @@ function parseId(value) {
 
 const isId = (v) => Number.isInteger(v) && v >= 1 && v <= MAX_INT;
 
-// DB row -> API shape. NUMERIC comes back from pg as a string.
+// pg gives NUMERIC back as strings, so convert to numbers here
 const toTransfer = (r) => ({
   id: r.id,
   customerId: r.customer_id,

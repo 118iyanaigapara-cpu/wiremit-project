@@ -1,11 +1,11 @@
--- Task 1: sample data (fictional people only).
--- Dates are relative to NOW() so the queries always return rows.
+-- sample data (made up people)
+-- dates use NOW() so the queries still return rows whenever this is loaded
 
 INSERT INTO customers (full_name, email) VALUES
     ('Tendai Moyo',     'tendai@example.com'),   -- 1
     ('Rudo Chikwanha',  'rudo@example.com'),     -- 2
     ('Farai Ncube',     'farai@example.com'),    -- 3
-    ('Nyasha Dube',     'nyasha@example.com');   -- 4: never sends a transfer
+    ('Nyasha Dube',     'nyasha@example.com');   -- 4 (no transfers, for query c)
 
 INSERT INTO recipients (customer_id, full_name) VALUES
     (1, 'Chipo Moyo'),        -- 1

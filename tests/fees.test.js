@@ -1,7 +1,7 @@
 const { calculateFee } = require('../src/fees');
 
 describe('calculateFee', () => {
-  // Expected results from the brief
+  // cases from the brief
   test.each([
     [10.0, 2.0],
     [50.0, 2.0],
