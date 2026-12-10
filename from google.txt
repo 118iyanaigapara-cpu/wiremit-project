@@ -1,0 +1,88 @@
+Set up a public GitHub repository with a Python (FastAPI) + PostgreSQL Codespace environment so you can build, test, and containerize the entire Wiremit practical directly in your browser. This aligns with every requirement in the brief—including PostgreSQL, Docker Compose, and GitHub Actions—without needing local installations.
+(Important Note: The brief requires you to work on your own, commit incrementally as you go, and be able to explain every line of code in your interview. Use the roadmap below to structure and build your own implementation step by step.)
+
+Phase 1: Repository & Codespace Setup (30 mins)
+
+1. Create a public repo. On GitHub, create a Public repository named wiremit-transfers-practical and initialize it with a README.md.
+2. Add the Codespace config. Create .devcontainer/devcontainer.json with Python and Docker-in-Docker support so you can run docker compose inside the browser:json
+{
+  "name": "Wiremit Practical Env",
+  "image": "https://microsoft.com",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  }
+}
+Use code with caution.
+3. Commit & Launch. Commit this file (git commit -m "chore: setup devcontainer"), then click <> Code > Codespaces > Create codespace on main.
+
+Phase 2: Step-by-Step Build Roadmap (3–4 hours)
+
+Work through the tasks in order and make small, clear commits after each milestone:
+
+Task & Marks	Key Implementation Checklist	Suggested Commit Message
+Task 1: Database
+(20 marks)	• Create schema.sql with customers, recipients, and transfers tables using NUMERIC(10,2) for money and CHECK constraints (status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED')).
+• Add seed.sql (or append to schema.sql) with ≥3 customers (including 1 with zero transfers), ≥4 recipients, and ≥10 transfers across mixed dates/statuses.
+• Write queries.sql for (a) pending >1 hr, (b) monthly customer totals, and (c) customers with no transfers.	feat(db): add schema, seed data, and analytical queries
+Task 2: Fee Logic
+(10 marks)	• Fix the 3 bugs in the brief's function: 0.3 (30%) \(\rightarrow \) 0.03 (3%), fee == 2 (comparison) \(\rightarrow \) fee = 2.00 (assignment), and round(fee) \(\rightarrow \) round(fee, 2) (2 decimal places).
+• Write pytest unit tests covering all 5 test cases (10.00, 50.00, 66.67, 100.00, 1000.00).	feat(core): implement fee calculation and unit tests
+Task 3: REST API
+(35 marks)	• Build the 5 endpoints (GET /health, POST /transfers, GET /transfers/{id}, PATCH /transfers/{id}/cancel, GET /customers/{id}/transfers).
+• Validate amount ($10–$1,000), recipient ownership (400), missing transfer (404), and non-pending cancel (409).
+• Write API integration tests covering happy paths and invalid inputs.	feat(api): add transfer endpoints and validation tests
+Task 4: Docker & CI
+(20 marks)	• Write a Dockerfile for your API.
+• Write docker-compose.yml mounting schema.sql into PostgreSQL's /docker-entrypoint-initdb.d/ so one command boots both services and loads data.
+• Add .env.example (never commit .env!) and .github/workflows/ci.yml to run pytest on push.	chore(devops): add docker-compose, env example, and CI
+
+
+Phase 3: Final Polish & Submission (30 mins)
+
+• Write a strong README.md. Explain how to start via docker compose up --build, how to run tests, which area you chose to focus on (e.g., Backend or DevOps), and what you would improve next.
+• Verify from scratch. Run docker compose down -v && docker compose up --build in your Codespace terminal to ensure a clean boot works exactly as you will demo in Task 5.
+• Submit before deadline. Push all commits before Friday, 11 December 2026 at 5:00 pm (Harare time) and email your public GitHub link to hr@wiremit.com with the subject "GT Practical: [Your full name]".
+Which programming language and framework do you want to use for Tasks 2 and 3 (e.g., Python/FastAPI, Node.js/Express, Java/Spring Boot, or Go) so I can tailor the devcontainer.json, Dockerfile, and test structure to your stack?
+• 
+Your upload·Only you can see this
+Wiremit GT Take-Home Practical.pdf
+Page 1
+• 
+Your upload·Only you can see this
+Wiremit GT Take-Home Practical.pdf
+Page 3
+• 
+Your upload·Only you can see this
+Wiremit GT Take-Home Practical.pdf
+Page 2
+
+FROM NUMBER 2 HOW DO U ADD THE CODESPACE CONFIG. CREATE .devcontainer/devcontainer.json
+
+Click "Add file" > "Create new file" on your GitHub repository page, and type .devcontainer/devcontainer.json directly into the file name box. Typing a forward slash (/) automatically creates the .devcontainer folder on GitHub.
+
+Step-by-Step Instructions on GitHub
+
+1. Open your repository. Go to your wiremit-transfers-practical repository page on GitHub.
+2. Start a new file. Click the Add file dropdown button (near the green <> Code button) and select Create new file.
+(If your repository is completely empty, click the blue creating a new file link in the center of the page instead.)
+3. Name the folder and file. In the Name your file... box at the top, type:text
+.devcontainer/devcontainer.json
+Use code with caution.
+(Notice that as soon as you type the /, GitHub turns .devcontainer into a folder path and moves your cursor to the filename box.)
+4. Paste the configuration. Click inside the large editor area below and paste this JSON:json
+{
+  "name": "Wiremit Practical Env",
+  "image": "https://microsoft.com",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  }
+}
+Use code with caution.
+5. Commit the file. Click the green Commit changes... button in the top-right corner, enter a commit message like chore: setup devcontainer, and click Commit changes in the popup window.
+
+Launch Your Codespace Immediately After
+
+1. Go back to the main page of your repository.
+2. Click the green <> Code button.
+3. Select the Codespaces tab and click Create codespace on main.
+Once your Codespace terminal loads, let me know if you'd like help setting up Task 1 (PostgreSQL schema, sample data, and SQL queries) next!

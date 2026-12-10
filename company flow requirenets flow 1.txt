@@ -1,0 +1,127 @@
+into a tiny, fast Docker image, has built-in testing (go test), and easily serves both your REST API and a clean single-file HTML/JS UI without extra frontend build tools.
+Since your submission is due on December 11, 2026, keeping the architecture lean lets you hit every requirement cleanly and spend your extra energy polishing your backend tests, SQL schema, and CI pipeline.
+
+1. Project Folder Structure
+
+Create this structure inside your GitHub Codespace:
+Show Code
+Download diagram SVG
+
+2. MySQL Schema (db/init.sql)
+
+Any .sql file placed inside /docker-entrypoint-initdb.d runs automatically the first time the MySQL container initializes. Use DECIMAL (never FLOAT) for money so you never get rounding bugs:
+sql
+CREATE DATABASE IF NOT EXISTS wiremit_transfers;
+USE wiremit_transfers;
+
+CREATE TABLE IF NOT EXISTS transfers (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    sender_name VARCHAR(100) NOT NULL,
+    recipient_name VARCHAR(100) NOT NULL,
+    currency CHAR(3) NOT NULL DEFAULT 'USD',
+    amount DECIMAL(12, 2) NOT NULL,
+    fee DECIMAL(12, 2) NOT NULL,
+    total_debited DECIMAL(12, 2) NOT NULL,
+    status ENUM('PENDING', 'COMPLETED', 'FAILED') NOT NULL DEFAULT 'COMPLETED',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_created_at (created_at)
+);
+Use code with caution.
+
+3. Docker Setup (Dockerfile & docker-compose.yml)
+
+Create a multi-stage Dockerfile so your final container is small and builds fast in Codespaces and CI:
+dockerfile
+FROM golang:1.23-alpine AS builder
+WORKDIR /app
+COPY go.mod go.sum* ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -o server .
+
+FROM alpine:3.20
+WORKDIR /app
+COPY --from=builder /app/server .
+COPY --from=builder /app/static ./static
+EXPOSE 8080
+CMD ["./server"]
+Use code with caution.
+Create docker-compose.yml with a healthcheck so the Go API waits until MySQL is actually ready to accept connections:
+yaml
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-wiremit_transfers}
+      MYSQL_USER: ${DB_USER:-dev_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-change_me_locally}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_change_me}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-root_change_me}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      DB_DSN: "${DB_USER:-dev_user}:${DB_PASSWORD:-change_me_locally}@tcp(db:3306)/${DB_NAME:-wiremit_transfers}?parseTime=true"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
+Use code with caution.
+
+4. GitHub Actions CI Pipeline (.github/workflows/ci.yml)
+
+Add this workflow so GitHub automatically runs your Go tests and verifies that your Docker image builds on every push:
+yaml
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: Run unit tests
+        run: go test -v ./...
+
+      - name: Verify Docker Compose build
+        run: docker compose build
+Use code with caution.
+
+5. Quick Start Commands in Codespaces
+
+Run these in your Codespaces terminal to initialize the Go module and test the containers:
+bash
+mkdir -p db static .github/workflows
+go mod init wiremit-transfer
+go get https://github.com
+docker compose up --build
+Use code with caution.
+Share the fee calculation bug/rules and API endpoints from the attached Wiremit brief, and I will help you write:
+• The fixed fee logic and REST endpoints in main.go
+• Comprehensive unit and HTTP tests in main_test.go
+• The minimal static/index.html UI to create and list transfers

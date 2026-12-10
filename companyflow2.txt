@@ -1,0 +1,324 @@
+The Codes  
+
+for 1. PROJECT wiremit-transfer/
+├── .github/
+│   └── workflows/
+│       └── ci.yml          # GitHub Actions CI pipeline
+├── db/
+│   └── init.sql            # Auto-runs when MySQL starts
+├── static/
+│   └── index.html          # Simple web UI to create & view transfers
+├── main.go                 # Go API, fee logic, & static file server
+├── main_test.go            # Unit & handler tests
+├── go.mod
+├── Dockerfile
+├── docker-compose.yml
+├── .env.example
+└── README.md
+
+2. tHE MYSQL CODE:
+
+CREATE DATABASE IF NOT EXISTS wiremit_transfers;
+USE wiremit_transfers;
+
+CREATE TABLE IF NOT EXISTS transfers (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    sender_name VARCHAR(100) NOT NULL,
+    recipient_name VARCHAR(100) NOT NULL,
+    currency CHAR(3) NOT NULL DEFAULT 'USD',
+    amount DECIMAL(12, 2) NOT NULL,
+    fee DECIMAL(12, 2) NOT NULL,
+    total_debited DECIMAL(12, 2) NOT NULL,
+    status ENUM('PENDING', 'COMPLETED', 'FAILED') NOT NULL DEFAULT 'COMPLETED',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_created_at (created_at)
+);
+
+
+3.i)Docker Setup (Dockerfile & docker-compose.yml)
+
+CODE:  
+
+FROM golang:1.23-alpine AS builder
+WORKDIR /app
+COPY go.mod go.sum* ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -o server .
+
+FROM alpine:3.20
+WORKDIR /app
+COPY --from=builder /app/server .
+COPY --from=builder /app/static ./static
+EXPOSE 8080
+CMD ["./server"]
+
+
+ii) Create docker-compose.yml with a healthcheck 
+so the Go API waits until MySQL is actually ready to accept 
+connections:
+
+code:  
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-wiremit_transfers}
+      MYSQL_USER: ${DB_USER:-dev_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-change_me_locally}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_change_me}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-root_change_me}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      DB_DSN: "${DB_USER:-dev_user}:${DB_PASSWORD:-change_me_locally}@tcp(db:3306)/${DB_NAME:-wiremit_transfers}?parseTime=true"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
+
+
+4. GitHub Actions CI Pipeline 
+
+Add this workflow so GitHub automatically runs your 
+Go tests and verifies that your 
+Docker image builds on every push:
+
+CODE: 
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: Run unit tests
+        run: go test -v ./...
+
+      - name: Verify Docker Compose build
+        run: docker compose build
+
+
+5. Quick Start Commands in Codespaces
+Run these in your Codespaces terminal to initialize
+the Go module and test the containers:
+
+CODE:
+ 
+mkdir -p db static .github/workflows
+go mod init wiremit-transfer
+go get https://github.com
+
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+
+SHARING PART :
+
+
+Easiest Ways to Share the Brief Details Here
+
+• Copy & paste: Open the Wiremit brief PDF, highlight the sections covering the fee rules/bug and API requirements, and paste them straight into your next message.
+• Upload screenshots or photos: Take screenshots of the relevant pages (or snap clear photos with your phone) and attach them to your message.
+• Summarize in plain text: Type out the rules (for example: "Fees are 2.5% with a $1 minimum, and the existing code divides by 10 instead of 100").
+Once you share those details, I will generate the complete main.go, main_test.go, and static/index.html tailored to Wiremit's exact rules.
+Paste the fee calculation rules and endpoint specs from the brief (or attach a screenshot of them) whenever you're ready.
+
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+
+
+FINAL 
+
+Run docker compose up --build in your GitHub Codespaces terminal only after you have created your Dockerfile, docker-compose.yml, and main.go files.
+If you run it before creating main.go, the go build step inside the Dockerfile will fail because there is no Go code to compile yet.
+
+Step-by-Step Sequence to Run docker compose up --build
+
+1. Initialize Go and install the MySQL driver (run in the Codespaces terminal at the root of your repo):bash
+mkdir -p db static .github/workflows
+go mod init wiremit-transfer
+go get https://github.com
+Use code with caution.
+2. Create a minimal main.go first so Docker has working code to compile:bash
+cat << 'EOF' > main.go
+package main
+
+import (
+    "database/sql"
+    "fmt"
+    "log"
+    "net/http"
+    "os"
+
+    _ "https://github.com"
+)
+
+func main() {
+    dsn := os.Getenv("DB_DSN")
+    db, err := sql.Open("mysql", dsn)
+    if err != nil {
+        log.Fatal(err)
+    }
+    defer db.Close()
+
+    if err := db.Ping(); err != nil {
+        log.Fatalf("Database connection failed: %v", err)
+    }
+    log.Println("Connected to MySQL successfully!")
+
+    http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+        fmt.Fprintln(w, `{"status":"ok"}`)
+    })
+
+    log.Println("Server listening on :8080")
+    log.Fatal(http.ListenAndServe(":8080", nil))
+}
+EOF
+go mod tidy
+Use code with caution.
+3. Make sure db/init.sql, Dockerfile, and docker-compose.yml are saved in your project folder (from the earlier step).
+4. Build and start both containers:bash
+docker compose up --build
+Use code with caution.
+
+What You Should See When It Works
+
+• Docker downloads mysql:8.0 and builds your Go binary.
+• MySQL initializes wiremit_transfers using db/init.sql.
+• Your API prints Connected to MySQL successfully! and Server listening on :8080.
+• Codespaces pops up a notification to open port 8080 in your browser—visiting /health returns {"status":"ok"}.
+• Press Ctrl + C in the terminal when you want to stop the containers (or run docker compose down).
+Once your containers boot up cleanly, paste or upload the fee calculation bug/rules and API endpoints from your Wiremit brief so we can replace the placeholder main.go with your 
+real transfer endpoints and tests.
+
+5. Where the Webpage Lives & How to Add It
+
+In your project structure, the webpage lives at static/index.html, and Go's built-in http.FileServer serves it at the root URL (http://localhost:8080/).
+
+Step A: Create static/index.html
+
+Run this command in your Codespaces terminal to create a clean UI that creates and lists transfers using fetch():
+bash
+cat << 'EOF' > static/index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Wiremit Transfer Service</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    form { display: grid; gap: 0.75rem; margin-bottom: 2rem; background: #f8fafc; padding: 1rem; border-radius: 8px; }
+    input, select, button { padding: 0.5rem; font-size: 1rem; }
+    button { background: #0f172a; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border-bottom: 1px solid #e2e8f0; text-align: left; padding: 0.6rem; }
+  </style>
+</head>
+<body>
+  <h1>Wiremit Transfers</h1>
+
+  <form id="transferForm">
+    <input id="sender" placeholder="Sender Name" required />
+    <input id="recipient" placeholder="Recipient Name" required />
+    <input id="amount" type="number" step="0.01" min="0.01" placeholder="Amount (USD)" required />
+    <button type="submit">Send Transfer</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Sender</th>
+        <th>Recipient</th>
+        <th>Amount</th>
+        <th>Fee</th>
+        <th>Total</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody id="transferList"></tbody>
+  </table>
+
+  <script>
+    async function loadTransfers() {
+      const res = await fetch('/api/transfers');
+      if (!res.ok) return;
+      const transfers = await res.json();
+      const tbody = document.getElementById('transferList');
+      tbody.innerHTML = transfers.map(t => `
+        <tr>
+          <td>${t.id}</td>
+          <td>${t.sender_name}</td>
+          <td>${t.recipient_name}</td>
+          <td>$${Number(t.amount).toFixed(2)}</td>
+          <td>$${Number(t.fee).toFixed(2)}</td>
+          <td>$${Number(t.total_debited).toFixed(2)}</td>
+          <td>${t.status}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('transferForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await fetch('/api/transfers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sender_name: document.getElementById('sender').value,
+          recipient_name: document.getElementById('recipient').value,
+          amount: parseFloat(document.getElementById('amount').value)
+        })
+      });
+      e.target.reset();
+      loadTransfers();
+    });
+
+    loadTransfers();
+  </script>
+</body>
+</html>
+EOF
+
+
+
+ii) Serve static/ in main.go
+
+CODE IN GO:
+
+Inside main.go, add this route alongside /health so Go serves static/index.html when you open port 8080:
+
+http.Handle("/", http.FileServer(http.Dir("./static")))
+
+
+3. How to View the Webpage in Codespaces
+
+1. Run docker compose up --build.
+2. Open the Ports tab next to your Codespaces terminal at the bottom.
+3. Click the globe icon (Open in Browser) next to port 8080.
+4. Your webpage opens at / (and once we add the /api/transfers handler to main.go, submitting the form will save to MySQL and display rows in the table).
+Paste or upload a screenshot of the fee calculation bug/rules and API endpoints from your Wiremit brief so I can give you the full main.go (with /api/transfers and the fixed fee logic) and main_test.go.
